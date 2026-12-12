@@ -39,9 +39,11 @@ app.post('/upload', express.raw({ type: '*/*', limit: '200kb' }), (req, res) => 
     const srcY = HEIGHT - 1 - y;
     for (let x = 0; x < WIDTH; x++) {
       const idx = (srcY * WIDTH + x) * 2;
-      const lo = buf[idx];
-      const hi = buf[idx + 1];
-      const rgb565 = (hi << 8) | lo;
+      const b0 = buf[idx];
+      const b1 = buf[idx + 1];
+
+      // RGB565 byte-swap: প্রয়োজন হলে (b1 << 8) | b0 করুন
+      const rgb565 = (b0 << 8) | b1;
 
       let r = ((rgb565 >> 11) & 0x1f) << 3;
       let g = ((rgb565 >> 5) & 0x3f) << 2;
@@ -64,7 +66,7 @@ app.post('/upload', express.raw({ type: '*/*', limit: '200kb' }), (req, res) => 
 
 app.get('/', (req, res) => {
   res.send(
-    '<h2>ESP32-CAM Live Frame</h2><img id="cam" src="/latest.jpg" /><script>setInterval(()=>{document.getElementById("cam").src="/latest.jpg?t="+Date.now();},2000);</script>'
+    '<h2>ESP32-CAM Live Frame</h2><img id="cam" src="/latest.jpg" style="width:320px;height:auto;" /><script>setInterval(()=>{document.getElementById("cam").src="/latest.jpg?t="+Date.now();},2000);</script>'
   );
 });
 

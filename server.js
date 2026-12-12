@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3000;
 const WIDTH = 160;
 const HEIGHT = 120;
 const EXPECTED_BYTES = WIDTH * HEIGHT * 2; // 38400
+const OUT_PATH = path.join(__dirname, 'latest.jpg');
 
 app.use('/latest.jpg', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -41,8 +42,6 @@ app.post('/upload', express.raw({ type: '*/*', limit: '200kb' }), (req, res) => 
       const idx = (srcY * WIDTH + x) * 2;
       const b0 = buf[idx];
       const b1 = buf[idx + 1];
-
-      // RGB565 byte-swap: প্রয়োজন হলে (b1 << 8) | b0 করুন
       const rgb565 = (b0 << 8) | b1;
 
       let r = ((rgb565 >> 11) & 0x1f) << 3;
@@ -60,13 +59,17 @@ app.post('/upload', express.raw({ type: '*/*', limit: '200kb' }), (req, res) => 
     }
   }
 
-  fs.writeFileSync(path.join(__dirname, 'latest.jpg'), bmp);
-  res.status(200).send('OK');
+  fs.writeFile(OUT_PATH, bmp, (err) => {
+    if (err) return res.status(500).send('Write error');
+    res.status(200).send('OK');
+  });
 });
 
 app.get('/', (req, res) => {
   res.send(
-    '<h2>ESP32-CAM Live Frame</h2><img id="cam" src="/latest.jpg" style="width:320px;height:auto;" /><script>setInterval(()=>{document.getElementById("cam").src="/latest.jpg?t="+Date.now();},2000);</script>'
+    '<h3>RC Car Cam</h3>' +
+    '<img id="cam" src="/latest.jpg" style="width:480px;max-width:100%;border:1px solid #333;" />' +
+    '<script>setInterval(()=>{const img=document.getElementById("cam");const next=new Image();next.onload=()=>{img.src=next.src;};next.src="/latest.jpg?t="+Date.now();},750);</script>'
   );
 });
 
